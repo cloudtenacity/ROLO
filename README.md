@@ -6,11 +6,9 @@
     <sup>2</sup> School of Artificial Intelligence and Robotics and the National Engineering Research Center of Robot Visual Perception and Control Technology, Hunan University, China<br>
     <sup>3</sup> Institute for Anthropomatics and Robotics, Karlsruhe Institute of Technology, Germany
   </p>
-  <p><a href="https://arxiv.org/pdf/2612.04024">Paper (PDF)</a> &nbsp;·&nbsp; <a href="https://cloudtenacity.github.io/ROLO/">Project page</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/yxyang35/OV-PanoReferSeg">Dataset</a></p>
+  <p><a href="https://arxiv.org/pdf/2612.04024">Paper (PDF)</a> &nbsp;·&nbsp; <a href="https://cloudtenacity.github.io/ROLO/">Project page</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/yxyang35/OV-PanoReferSeg">Dataset</a> &nbsp;·&nbsp; <a href="https://huggingface.co/yxyang35/OV-PRS">Weights</a></p>
   <img src="docs/teaser.png" alt="Robot Only Looks Once overview, from single-panorama referring segmentation to inspection target acquisition." width="920">
 </div>
-
-The OV-PRS trained checkpoints are pending release.
 
 ## Repository layout
 
@@ -45,6 +43,21 @@ python -m ov_prs.prepare_panoworld_checkpoint "$PANOWORLD_MODEL" checkpoints/Pan
 export PANOWORLD_MODEL="$PWD/checkpoints/PanoWorld_Hstar_fixed"
 ```
 
+## Pretrained checkpoints
+
+Download the [OV-PRS checkpoints](https://huggingface.co/yxyang35/OV-PRS) for inference and evaluation under CC BY-NC 4.0.
+
+```bash
+hf download yxyang35/OV-PRS --revision e391a824d67a113b4fc3f29d04c98cafb8a2805a --local-dir checkpoints/ov-prs
+(cd checkpoints/ov-prs && sha256sum -c SHA256SUMS)
+```
+
+| Paper stage | Code setting | Released checkpoint |
+| --- | --- | --- |
+| Stage 1. Spatial grounding | `TRAIN_STAGE=0` | `stage0/best/` |
+| Stage 2. Dual-path alignment | `TRAIN_STAGE=1` for mapper warm-up, then `TRAIN_STAGE=2` | `stage2/best/` |
+| Stage 3. Ranker training | `ov_prs.training.trainv1_stage3` | `ranker.pt` |
+
 ## Train and evaluate
 
 Get the annotations and masks from [OV-PanoReferSeg](https://huggingface.co/datasets/yxyang35/OV-PanoReferSeg). Download the original panoramas from [APRS](https://huggingface.co/datasets/FudanCVL/APRS_dataset) and link them into the benchmark by `aprs_filename`.
@@ -68,8 +81,16 @@ data/<split>/data/<category>/mask/<unique_name>.png
 
 The CSV has `unique_name`, `category`, `description`, and `target_word` columns.
 
+Precompute the PanoWorld features, then evaluate the released weights.
+
 ```bash
 python -m ov_prs.feature_cache.cash_panoworld
+python -m ov_prs.evaluate --checkpoint-dir checkpoints/ov-prs --no_vis
+```
+
+Use the same feature cache to train from scratch.
+
+```bash
 TRAIN_STAGE=0 python -m ov_prs.training.trainv1_stage1_2
 TRAIN_STAGE=1 python -m ov_prs.training.trainv1_stage1_2
 TRAIN_STAGE=2 python -m ov_prs.training.trainv1_stage1_2
@@ -83,13 +104,13 @@ To evaluate a specific set of checkpoints, put the selected proposal and alignme
 
 ## Inference
 
-Use the checkpoints produced by training or point `--checkpoint-dir` to your own OV-PRS checkpoint directory.
+Run inference with `--checkpoint-dir` set to the downloaded checkpoint directory. Pass `outputs` to use the checkpoints produced by training.
 
 ```bash
 python -m ov_prs.inference_pipeline \
   --input /path/to/panorama.jpg \
   --query "the red fire extinguisher" \
-  --checkpoint-dir outputs
+  --checkpoint-dir checkpoints/ov-prs
 ```
 
 For video input, use `--mode video` and pass an ERP video to `--input`.
