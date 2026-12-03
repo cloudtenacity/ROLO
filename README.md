@@ -6,11 +6,11 @@
     <sup>2</sup> School of Artificial Intelligence and Robotics and the National Engineering Research Center of Robot Visual Perception and Control Technology, Hunan University, China<br>
     <sup>3</sup> Institute for Anthropomatics and Robotics, Karlsruhe Institute of Technology, Germany
   </p>
-  <p><a href="https://cloudtenacity.github.io/ROLO/">Project page</a></p>
+  <p><a href="https://arxiv.org/pdf/2612.04024">Paper (PDF)</a> &nbsp;·&nbsp; <a href="https://cloudtenacity.github.io/ROLO/">Project page</a> &nbsp;·&nbsp; <a href="https://huggingface.co/datasets/yxyang35/OV-PanoReferSeg">Dataset</a></p>
   <img src="docs/teaser.png" alt="Robot Only Looks Once overview, from single-panorama referring segmentation to inspection target acquisition." width="920">
 </div>
 
-**Release status.** The OV-PRS trained checkpoints and OV-PanoReferSeg dataset are pending release.
+The OV-PRS trained checkpoints are pending release.
 
 ## Repository layout
 
@@ -47,11 +47,22 @@ export PANOWORLD_MODEL="$PWD/checkpoints/PanoWorld_Hstar_fixed"
 
 ## Train and evaluate
 
-Put the benchmark in `data/` or set `OVPRS_DATA_ROOT`. Repeat this layout for `base_train`, `base_test`, `novel_test`, and `ood`.
+Get the annotations and masks from [OV-PanoReferSeg](https://huggingface.co/datasets/yxyang35/OV-PanoReferSeg). Download the original panoramas from [APRS](https://huggingface.co/datasets/FudanCVL/APRS_dataset) and link them into the benchmark by `aprs_filename`.
+
+```bash
+hf download yxyang35/OV-PanoReferSeg OV-PanoReferSeg.zip --repo-type dataset --local-dir downloads
+unzip downloads/OV-PanoReferSeg.zip -d data
+hf download FudanCVL/APRS_dataset --repo-type dataset \
+  --revision 3ca204ff83b74286c04fab90aa6bedc042cf173e \
+  --include 'train/*' --include 'test/*' --local-dir APRS_dataset
+python -m ov_prs.prepare_dataset --aprs-root APRS_dataset --data-root data
+```
+
+Keep the APRS image directory available while using the generated links. Set `OVPRS_DATA_ROOT` if you use a directory other than `data/`. Each of `base_train`, `base_test`, `novel_test`, and `ood` follows this layout.
 
 ```text
 data/<split>/annotations.csv
-data/<split>/data/<category>/original/<unique_name>.jpg
+data/<split>/data/<category>/original/<unique_name>.<image extension>
 data/<split>/data/<category>/mask/<unique_name>.png
 ```
 
